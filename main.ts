@@ -30,14 +30,15 @@ const PROBE_CAP_PER_PUZZLE = 900; // max single-cell probes per puzzle
 const DFS_NODE_CAP_MIN = 600; // node budget floor per puzzle
 const DFS_NODE_CAP_MAX = 1500; // node budget ceiling per puzzle
 const GLOBAL_NODE_BUDGET = 9000; // total DFS nodes across the whole set
-// First value tried at every DFS branch. Planted grids are dense (~0.5
-// filled), so guessing FILLED first reaches a consistent grid sooner than
-// guessing EMPTY, and wrong FILLED guesses usually contradict quickly.
-const DFS_FIRST_GUESS = FILLED;
 
 const UNKNOWN = -1;
 const EMPTY = 0;
 const FILLED = 1;
+
+// First value tried at every DFS branch. Planted grids are dense (~0.5
+// filled), so guessing FILLED first reaches a consistent grid sooner than
+// guessing EMPTY, and wrong FILLED guesses usually contradict quickly.
+const DFS_FIRST_GUESS = FILLED;
 
 interface Puzzle {
   width: number;
