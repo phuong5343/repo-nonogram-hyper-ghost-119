@@ -27,9 +27,9 @@ import { join } from 'node:path';
 const PROBE_ROUNDS = 8; // probing rounds per puzzle before DFS
 const PROBE_MAX_LINE_UNKNOWNS = 16; // only probe lines with at most this many unknowns
 const PROBE_CAP_PER_PUZZLE = 900; // max single-cell probes per puzzle
-const DFS_NODE_CAP_MIN = 600; // node budget floor per puzzle
-const DFS_NODE_CAP_MAX = 1500; // node budget ceiling per puzzle
-const GLOBAL_NODE_BUDGET = 9000; // total DFS nodes across the whole set
+const DFS_NODE_CAP_MIN = 500; // node budget floor per puzzle
+const DFS_NODE_CAP_MAX = 3000; // node budget ceiling per puzzle
+const GLOBAL_NODE_BUDGET = 8000; // total DFS nodes across the whole set
 
 const UNKNOWN = -1;
 const EMPTY = 0;
@@ -76,6 +76,13 @@ function solveLine(clue: number[], v: Int8Array): { ok: boolean; forced: Int8Arr
   const forced = forcedScratch.subarray(0, n).fill(UNKNOWN);
   const stride = SCRATCH_STRIDE;
   const at = (i: number, j: number): number => i * stride + j;
+  // The scratch tables persist between calls, so reset the boundary rows
+  // this call reads but never writes: pre[0][j>0] and suf[n][j>0] are 0,
+  // pre[0][0] and suf[n][0] are 1.
+  for (let j = 0; j <= k; j++) {
+    preScratch[at(0, j)] = j === 0 ? 1 : 0;
+    sufScratch[at(n, j)] = j === 0 ? 1 : 0;
+  }
 
   // pre[i][j]: first j blocks fit inside cells [0, i).
   const pre = preScratch;
@@ -407,7 +414,12 @@ class Solver {
 // whole set stays inside the 60 s wall by work, never by clock.
 function nodeCapFor(puzzle: Puzzle): number {
   const cells = puzzle.width * puzzle.height;
-  return Math.min(DFS_NODE_CAP_MAX, Math.max(DFS_NODE_CAP_MIN, cells));
+  // Medium puzzles (up to ~2000 cells) get a real search budget: they are
+  // close to solvable. The 60-70-side puzzles are not cracked by single-cell
+  // DFS at any affordable budget, so they get a small cap to keep the whole
+  // set well inside the 60 s wall instead of burning it.
+  if (cells <= 2000) return Math.min(DFS_NODE_CAP_MAX, Math.max(DFS_NODE_CAP_MIN, cells));
+  return 400;
 }
 
 function main(): void {
